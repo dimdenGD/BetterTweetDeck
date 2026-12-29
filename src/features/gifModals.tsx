@@ -9,6 +9,8 @@ import {getChirpFromElement} from '../helpers/tweetdeckHelpers';
 import {makeBTDModule} from '../types/btdCommonTypes';
 
 export const setupGifModals = makeBTDModule(({TD, settings, jq}) => {
+  jq(document).on('uiCloseModal', closeFullscreenModal);
+
   jq(document).on('click', 'video.js-media-gif', (e) => {
     const target = e.target instanceof HTMLVideoElement && e.target;
 
@@ -26,21 +28,34 @@ export const setupGifModals = makeBTDModule(({TD, settings, jq}) => {
       return;
     }
 
-    const {chirp} = chirpData;
+    const {chirp, extra} = chirpData;
 
-    const gifEntity = chirp.entities.media.find((m) => m.type === 'animated_gif');
+    const videoUrl = target.currentSrc || target.src;
+    const gifEntity = chirp.entities.media.find(
+      (media) =>
+        media.type === 'animated_gif' &&
+        media.video_info.variants.some((variant) => variant.url === videoUrl)
+    );
     if (!gifEntity) {
       return;
     }
 
-    const videoUrl = gifEntity.video_info.variants[0].url;
-
     e.stopPropagation();
     e.preventDefault();
 
+    const column = TD.controller.columnManager.get(extra.columnKey);
+
     openFullscreenModal(
-      <FullscreenModal onClose={closeFullscreenModal}>
-        <video autoPlay loop src={videoUrl}></video>
+      <FullscreenModal
+        onClose={closeFullscreenModal}
+        tweetMarkup={chirp.renderInMediaGallery()}
+        onTweetClick={(event) => {
+          const pubsub = jq as JQueryStatic & {
+            publish(topic: string, args: unknown[]): void;
+          };
+          pubsub.publish('chirp/click', [event, chirp, column]);
+        }}>
+        <video className="btd-gif-preview" autoPlay loop src={videoUrl}></video>
       </FullscreenModal>
     );
     if (settings.useModernFullscreenImage) {

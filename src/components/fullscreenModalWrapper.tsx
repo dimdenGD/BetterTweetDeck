@@ -1,10 +1,12 @@
-import React, {FC, ReactNode} from 'react';
+import React, {FC, MouseEventHandler, ReactNode} from 'react';
 
 import {Handler} from '../helpers/typeHelpers';
 
 interface FullscreenModalWrapperProps {
   onClose: Handler;
   children: ReactNode;
+  tweetMarkup: string;
+  onTweetClick: MouseEventHandler<HTMLDivElement>;
 }
 
 export const FullscreenModal: FC<FullscreenModalWrapperProps> = (props) => {
@@ -41,7 +43,10 @@ export const FullscreenModal: FC<FullscreenModalWrapperProps> = (props) => {
             </div>
           </div>
           <div id="media-gallery-tray"></div>
-          <div className="js-med-tweet med-tweet"></div>
+          <div
+            className="js-med-tweet med-tweet"
+            dangerouslySetInnerHTML={{__html: props.tweetMarkup}}
+            onClick={props.onTweetClick}></div>
         </div>
       </div>
     </div>
